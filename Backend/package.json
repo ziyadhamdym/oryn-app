@@ -1,12 +1,12 @@
 {
-  "name": "velo-sharing-backend",
+  "name": "oryn-sharing-backend",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Zero-video-bandwidth metadata, branded sharing, and interactive collaboration service for Velo.",
+  "description": "Zero-video-bandwidth metadata, branded sharing, and interactive collaboration service for Oryn.",
   "scripts": {
     "start": "node src/server.mjs",
-    "test": "node --test test/api_and_playback.test.mjs"
+    "test": "node --test test/*.test.mjs"
   },
   "engines": {
     "node": ">=22.5.0"

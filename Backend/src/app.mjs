@@ -33,7 +33,7 @@ const SECURITY_HEADERS = {
   ].join('; '),
 };
 
-export function createVeloApp(db, options = {}) {
+export function createOrynApp(db, options = {}) {
   const limiter = new TokenBucketRateLimiter(options.rateLimit || { capacity: 150, refillPerSecond: 10 });
   const metrics = {
     metadataRequestsHandled: 0,
@@ -56,9 +56,9 @@ export function createVeloApp(db, options = {}) {
     const now = new Date().toISOString();
     const newUser = {
       id: crypto.randomUUID(),
-      auth_subject: `velo:${tokenHash.slice(0, 16)}`,
+      auth_subject: `oryn:${tokenHash.slice(0, 16)}`,
       token_hash: tokenHash,
-      display_name: sanitizePlainText(headers['x-velo-display-name'] || 'Recording Owner', 80) || 'Recording Owner',
+      display_name: sanitizePlainText(headers['x-oryn-display-name'] || 'Recording Owner', 80) || 'Recording Owner',
       account_status: 'active',
       created_at: now,
     };
@@ -135,7 +135,7 @@ export function createVeloApp(db, options = {}) {
       metrics.mediaUploadAttemptsBlocked += 1;
       return jsonResponse(415, {
         error: 'MEDIA_PAYLOAD_FORBIDDEN',
-        message: 'Velo infrastructure never accepts, stores, or relays video or audio bytes. Upload directly to your connected storage provider.',
+        message: 'Oryn infrastructure never accepts, stores, or relays video or audio bytes. Upload directly to your connected storage provider.',
       });
     }
 
@@ -175,13 +175,31 @@ export function createVeloApp(db, options = {}) {
     const currentUser = getOrCreateAuthenticatedUser(normalizedHeaders);
 
     // Health & Zero-Bandwidth Telemetry Endpoint
-    if (method === 'GET' && pathname === '/v1/health') {
+    if ((method === 'GET' || method === 'HEAD') && pathname === '/v1/health') {
       return jsonResponse(200, {
         status: 'ok',
         videoStorageEnabled: false,
         mediaProxyEnabled: false,
         metrics,
       });
+    }
+
+    if ((method === 'GET' || method === 'HEAD') && pathname === '/v1/releases/latest') {
+      const manifestPath = path.resolve(PUBLIC_DIR, 'releases/latest.json');
+      if (!fs.existsSync(manifestPath)) {
+        return jsonResponse(404, { error: 'RELEASE_NOT_PUBLISHED', message: 'No app release published yet.' });
+      }
+      const rawManifest = fs.readFileSync(manifestPath);
+      return {
+        statusCode: 200,
+        headers: {
+          ...SECURITY_HEADERS,
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Content-Length': String(rawManifest.length),
+        },
+        body: rawManifest,
+      };
     }
 
     // POST /v1/recordings (Idempotent create / version upsert)
@@ -748,8 +766,17 @@ export function createVeloApp(db, options = {}) {
 }
 
 function serveStaticOrViewerShell(pathname) {
-  const isViewerRoute = pathname === '/' || pathname.startsWith('/v/') || pathname.startsWith('/velo/');
-  let relativeFile = isViewerRoute ? 'index.html' : pathname.replace(/^\/+/, '');
+  const isViewerRoute = pathname === '/' || pathname.startsWith('/v/') || pathname.startsWith('/oryn/');
+  const isDownloadLanding = pathname === '/download' || pathname === '/download/' || pathname === '/get';
+  const isDirectMacInstaller = pathname === '/download/mac' || pathname === '/download/latest';
+  const isAppcast = pathname === '/appcast.xml';
+
+  let relativeFile = pathname.replace(/^\/+/, '');
+  if (isViewerRoute) relativeFile = 'index.html';
+  else if (isDownloadLanding) relativeFile = 'download.html';
+  else if (isDirectMacInstaller) relativeFile = 'releases/Oryn.dmg';
+  else if (isAppcast) relativeFile = 'releases/appcast.xml';
+
   if (relativeFile.includes('..')) {
     return jsonResponse(400, { error: 'BAD_PATH' });
   }
@@ -764,13 +791,27 @@ function serveStaticOrViewerShell(pathname) {
     '.mjs': 'text/javascript; charset=utf-8',
     '.js': 'text/javascript; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
+    '.xml': 'application/xml; charset=utf-8',
     '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.ico': 'image/x-icon',
+    '.dmg': 'application/x-apple-diskimage',
+    '.zip': 'application/zip',
   };
   const body = fs.readFileSync(resolved);
+  const extraHeaders = {};
+  if (ext === '.dmg') {
+    extraHeaders['Content-Disposition'] = 'attachment; filename="Oryn.dmg"';
+    extraHeaders['Cache-Control'] = 'no-cache';
+  } else if (ext === '.zip') {
+    extraHeaders['Content-Disposition'] = 'attachment; filename="Oryn.zip"';
+    extraHeaders['Cache-Control'] = 'no-cache';
+  }
   return {
     statusCode: 200,
     headers: {
       ...SECURITY_HEADERS,
+      ...extraHeaders,
       'Content-Type': mimeMap[ext] || 'text/plain; charset=utf-8',
       'Content-Length': String(body.length),
     },

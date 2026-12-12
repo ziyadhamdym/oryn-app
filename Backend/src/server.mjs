@@ -2,15 +2,15 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openMetadataDatabase } from './db.mjs';
-import { createVeloApp } from './app.mjs';
+import { createOrynApp } from './app.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.VELO_PORT || 8787);
-const HOST = process.env.VELO_HOST || '127.0.0.1';
-const DB_PATH = process.env.VELO_DB_PATH || path.resolve(__dirname, '../data/velo-metadata.sqlite');
+const PORT = Number(process.env.ORYN_PORT || 8787);
+const HOST = process.env.ORYN_HOST || '127.0.0.1';
+const DB_PATH = process.env.ORYN_DB_PATH || path.resolve(__dirname, '../data/oryn-metadata.sqlite');
 
 const db = openMetadataDatabase(DB_PATH);
-const app = createVeloApp(db);
+const app = createOrynApp(db);
 
 const server = http.createServer((req, res) => {
   const chunks = [];
@@ -47,7 +47,7 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(JSON.stringify({
-    service: 'velo-sharing-backend',
+    service: 'oryn-sharing-backend',
     listen: `http://${HOST}:${PORT}`,
     harness: `http://${HOST}:${PORT}/harness.html`,
     videoStorage: 'disabled',

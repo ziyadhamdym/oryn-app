@@ -1,0 +1,14 @@
+{
+  "version": "1.0.6",
+  "buildNumber": 7,
+  "publishedAt": "2026-12-03T10:00:25.105Z",
+  "releaseNotes": "Performance improvements and stability updates for Oryn on macOS.",
+  "dmgURL": "https://oryn-sharing.ziyadhamdym.workers.dev/download/mac",
+  "zipURL": "https://oryn-sharing.ziyadhamdym.workers.dev/releases/Oryn.zip",
+  "sha256": "9915b79fa230aa3ae567b9da4a6e8b2c495f58418ce2343de2bdd5f592c9761c",
+  "dmgSha256": "dca79c266d87ac7772b00423312bcc2d62e2b76b9f6ddee84862034698b49921",
+  "ed25519Signature": "MxOK/kUYN0N8FjhPIpNVmz1FeMgTC7Ww5TCqvb/i3Jv+uB1I4foiTIcEhWifvpZ8hW62IcfeF7EO5KYzv4R5Aw==",
+  "fileSizeBytes": 4530829,
+  "dmgSizeBytes": 4821071,
+  "minimumSystemVersion": "26.0"
+}

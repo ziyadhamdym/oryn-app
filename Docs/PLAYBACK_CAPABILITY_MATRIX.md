@@ -13,7 +13,7 @@
 
 | Capability / Criterion | Approach A: Google Drive Embedded (`/preview`) | Approach B: Direct Google Drive `<video>` (`alt=media` / `webContentLink`) | Direct CORS Object Storage (`DirectMediaPlayer` — S3/R2/Local) | Approach C: Optional YouTube Unlisted (`YouTubeEmbeddedPlayer`) |
 | :--- | :--- | :--- | :--- | :--- |
-| **0 Video Bytes via Velo Backend** | **Verified Supported** | Verified Supported (until broken) | **Verified Supported** | **Verified Supported** |
+| **0 Video Bytes via Oryn Backend** | **Verified Supported** | Verified Supported (until broken) | **Verified Supported** | **Verified Supported** |
 | **Anonymous Playback (Shared Link)** | **Verified Supported** (`anyone` reader) | Fails >100 MB (`text/html` interstitial) | **Verified Supported** | Blocked (locked `private` until YT Compliance Audit) |
 | **Authenticated Restricted Playback** | **Verified Supported** (Google session; Safari ITP may prompt) | **Unsupported** (`<video>` cannot send Bearer header safely) | Supported via presigned URLs | Unsupported for external viewers on `private` videos |
 | **Large Videos (>100 MB – Multi-GB)** | **Verified Supported** (Google HLS/DASH) | **Unsupported** (Virus-scan warning HTML breaks decoder) | **Verified Supported** (`206 Partial Content` Range) | **Verified Supported** |

@@ -3,13 +3,13 @@ import CoreImage
 import CoreMedia
 import CoreVideo
 import Foundation
-import VeloDomain
-import VeloPlatform
+import OrynDomain
+import OrynPlatform
 
 /// End-to-End Live Google Drive Verification Runner:
 /// 1. Interactive OAuth 2.0 Authorization Code + PKCE S256 + 127.0.0.1 Loopback + State Validation (`drive.file` only)
 /// 2. macOS Keychain persistence verification
-/// 3. Create or reuse `Velo Recordings` dedicated folder on user's real Google Drive
+/// 3. Create or reuse `Oryn Recordings` dedicated folder on user's real Google Drive
 /// 4. Generate a real playable H.264 MP4 recording and upload directly via 256 KiB resumable upload
 /// 5. Force a live access-token refresh and verify Drive access
 /// 6. Apply `anyoneWithLink` sharing permission and publish branded `/v/<publicId>` link to local Backend
@@ -19,17 +19,17 @@ struct LiveDriveVerifyMain {
         do {
             let arguments = CommandLine.arguments.dropFirst()
             let shareSample = !arguments.contains("--private")
-            let appPath = arguments.first { $0 != "--private" } ?? "DerivedData/Build/Products/Debug/Velo.app"
+            let appPath = arguments.first { $0 != "--private" } ?? "DerivedData/Build/Products/Debug/Oryn.app"
             let appURL = URL(fileURLWithPath: appPath, isDirectory: true)
             guard let appBundle = Bundle(url: appURL),
                   appBundle.object(forInfoDictionaryKey: OAuthClientConfiguration.macOSInfoPlistKey) is String else {
-                throw VeloError.authenticationFailed(reason: "Build Velo.app and pass its path to VeloLiveVerify.")
+                throw OrynError.authenticationFailed(reason: "Build Oryn.app and pass its path to OrynLiveVerify.")
             }
             let oauthConfig = OAuthClientConfiguration(bundle: appBundle)
             guard oauthConfig.optionalInstalledAppClientSecret != nil else {
-                throw VeloError.authenticationFailed(reason: "The built Velo.app is missing its Google Desktop client secret. Configure App/GoogleOAuth.local.xcconfig and rebuild.")
+                throw OrynError.authenticationFailed(reason: "The built Oryn.app is missing its Google Desktop client secret. Configure App/GoogleOAuth.local.xcconfig and rebuild.")
             }
-            let keychain = KeychainCredentialStore(serviceName: "com.velo.recorder.credentials")
+            let keychain = KeychainCredentialStore(serviceName: "com.oryn.recorder.credentials")
             print("1. Using embedded macOS Client ID: \(oauthConfig.activePlatformClient.clientID)")
             print("   Requested Scope: \(GoogleDriveAuthService.minimalScopes.joined(separator: " "))")
 
@@ -46,7 +46,7 @@ struct LiveDriveVerifyMain {
             }
             print("   Authenticated: \(account.displayName) <\(account.email)>")
             guard await auth.hasStoredTokens() else {
-                throw VeloError.authenticationFailed(reason: "The Google OAuth session could not be read back from Keychain.")
+                throw OrynError.authenticationFailed(reason: "The Google OAuth session could not be read back from Keychain.")
             }
 
             let (folderID, folderName) = try await drive.ensureDestinationFolder(
@@ -66,7 +66,7 @@ struct LiveDriveVerifyMain {
             print("   Confirmed folder reuse idempotency: \(reusedID)")
 
             // Synthesize real playable H.264 MP4
-            let tempMP4 = URL(fileURLWithPath: "/tmp/velo-live-e2e-\(UUID().uuidString).mp4")
+            let tempMP4 = URL(fileURLWithPath: "/tmp/oryn-live-e2e-\(UUID().uuidString).mp4")
             defer { try? FileManager.default.removeItem(at: tempMP4) }
             try await generateSampleMP4(at: tempMP4)
             print("3. Generated playable H.264 MP4 at \(tempMP4.lastPathComponent)")
@@ -75,10 +75,10 @@ struct LiveDriveVerifyMain {
             let uploaded = try await drive.uploadRecording(
                 recordingID: recID,
                 localFileURL: tempMP4,
-                remoteTitle: "Velo Live Verification Recording",
+                remoteTitle: "Oryn Live Verification Recording",
                 destinationFolderID: folderID,
                 existingProviderFileIDForReplacement: nil,
-                resumableSessionKeychainKey: "velo.live.verify.\(recID.uuidString)",
+                resumableSessionKeychainKey: "oryn.live.verify.\(recID.uuidString)",
                 onProgress: { snap in
                     let pct = Int(snap.fractionCompleted * 100)
                     print("   Direct Drive Upload Progress: \(pct)% (\(snap.bytesSent)/\(snap.totalBytes) bytes)")
@@ -91,7 +91,7 @@ struct LiveDriveVerifyMain {
             print("5. Refreshed the access token through Google OAuth.")
             guard shareSample else {
                 guard !refreshedMetadata.shared else {
-                    throw VeloError.authenticationFailed(reason: "The sample inherited sharing from its Drive folder.")
+                    throw OrynError.authenticationFailed(reason: "The sample inherited sharing from its Drive folder.")
                 }
                 print("LIVE VERIFICATION SUCCEEDED. The sample is private.")
                 return
@@ -108,7 +108,7 @@ struct LiveDriveVerifyMain {
             let sharingClient = SharingAPIClient(credentialStore: keychain)
             let recModel = Recording(
                 id: recID,
-                title: "Velo Live Verification Recording",
+                title: "Oryn Live Verification Recording",
                 durationSeconds: 1.0,
                 width: 640,
                 height: 360,
@@ -147,29 +147,29 @@ struct LiveDriveVerifyMain {
         writer.add(input)
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
         guard writer.startWriting() else {
-            throw VeloError.encoderFailure(reason: writer.error?.localizedDescription ?? "AVAssetWriter startWriting failed")
+            throw OrynError.encoderFailure(reason: writer.error?.localizedDescription ?? "AVAssetWriter startWriting failed")
         }
         writer.startSession(atSourceTime: .zero)
 
         var buf: CVPixelBuffer?
         CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, nil, &buf)
-        guard let pixelBuffer = buf else { throw VeloError.encoderFailure(reason: "PixelBuffer alloc failed") }
+        guard let pixelBuffer = buf else { throw OrynError.encoderFailure(reason: "PixelBuffer alloc failed") }
 
         for frame in 0..<30 {
             while !input.isReadyForMoreMediaData {
                 guard writer.status == .writing else {
-                    throw VeloError.encoderFailure(reason: writer.error?.localizedDescription ?? "The MP4 writer stopped.")
+                    throw OrynError.encoderFailure(reason: writer.error?.localizedDescription ?? "The MP4 writer stopped.")
                 }
                 try await Task.sleep(nanoseconds: 5_000_000)
             }
             guard adaptor.append(pixelBuffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 30)) else {
-                throw VeloError.encoderFailure(reason: writer.error?.localizedDescription ?? "Could not append a sample frame.")
+                throw OrynError.encoderFailure(reason: writer.error?.localizedDescription ?? "Could not append a sample frame.")
             }
         }
         input.markAsFinished()
         await writer.finishWriting()
         guard writer.status == .completed else {
-            throw VeloError.encoderFailure(reason: writer.error?.localizedDescription ?? "Could not finalize the sample MP4.")
+            throw OrynError.encoderFailure(reason: writer.error?.localizedDescription ?? "Could not finalize the sample MP4.")
         }
     }
 }

@@ -32,20 +32,20 @@ export class GoogleDriveEmbeddedPlayer {
   mount(containerEl) {
     containerEl.replaceChildren();
     const wrap = document.createElement('div');
-    wrap.className = 'velo-drive-stage';
+    wrap.className = 'oryn-drive-stage';
 
     const iframe = document.createElement('iframe');
-    iframe.className = 'velo-embed-frame';
+    iframe.className = 'oryn-embed-frame';
     iframe.src = this.descriptor.playbackUrl;
     iframe.allow = 'autoplay; fullscreen';
     iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-    iframe.title = 'Velo Cloud Video Stream';
+    iframe.title = 'Oryn Cloud Video Stream';
 
-    // Cleanly replace Google Drive's top-right external pop-out corner icon with a subtle Velo watermark pill
+    // Cleanly replace Google Drive's top-right external pop-out corner icon with a subtle Oryn watermark pill
     const cornerBadge = document.createElement('div');
-    cornerBadge.className = 'velo-player-watermark';
+    cornerBadge.className = 'oryn-player-watermark';
     cornerBadge.setAttribute('aria-hidden', 'true');
-    cornerBadge.innerHTML = '<span class="velo-wm-dot"></span><span>Velo</span>';
+    cornerBadge.innerHTML = '<span class="oryn-wm-dot"></span><span>Oryn</span>';
 
     wrap.append(iframe, cornerBadge);
     containerEl.appendChild(wrap);
@@ -91,12 +91,12 @@ export class DirectMediaPlayer {
   mount(containerEl) {
     containerEl.replaceChildren();
     const video = document.createElement('video');
-    video.className = 'velo-direct-video';
+    video.className = 'oryn-direct-video';
     video.src = this.descriptor.playbackUrl;
     video.playsInline = true;
     video.preload = 'metadata';
     video.crossOrigin = 'anonymous';
-    video.setAttribute('aria-label', 'Velo Interactive Video Player');
+    video.setAttribute('aria-label', 'Oryn Interactive Video Player');
 
     video.addEventListener('timeupdate', () => {
       this.onTimeUpdate?.(Math.round(video.currentTime * 1000), Math.round((video.duration || 0) * 1000));
@@ -196,7 +196,7 @@ export class YouTubeEmbeddedPlayer {
   mount(containerEl) {
     containerEl.replaceChildren();
     const iframe = document.createElement('iframe');
-    iframe.className = 'velo-embed-frame';
+    iframe.className = 'oryn-embed-frame';
     const url = new URL(this.descriptor.playbackUrl);
     url.searchParams.set('enablejsapi', '1');
     iframe.src = url.toString();

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Oryn Changelog</title>
+    <link>https://oryn-sharing.ziyadhamdym.workers.dev/download</link>
+    <description>Most recent updates to Oryn for macOS.</description>
+    <language>en</language>
+    <item>
+      <title>Version 1.0.6</title>
+      <pubDate>Thu, 03 Dec 2026 10:00:25 GMT</pubDate>
+      <description>Performance improvements and stability updates for Oryn on macOS.</description>
+      <sparkle:version>7</sparkle:version>
+      <sparkle:shortVersionString>1.0.6</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://oryn-sharing.ziyadhamdym.workers.dev/releases/Oryn.zip" length="4530829" type="application/octet-stream" sparkle:edSignature="MxOK/kUYN0N8FjhPIpNVmz1FeMgTC7Ww5TCqvb/i3Jv+uB1I4foiTIcEhWifvpZ8hW62IcfeF7EO5KYzv4R5Aw==" />
+    </item>
+  </channel>
+</rss>

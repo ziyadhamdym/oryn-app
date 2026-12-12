@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openMetadataDatabase } from '../src/db.mjs';
-import { createVeloApp } from '../src/app.mjs';
+import { createOrynApp } from '../src/app.mjs';
 import {
   containedVideoRect,
   formatMilliseconds,
@@ -38,11 +38,11 @@ function makeClient(app) {
 
 test('Critical Cost & Security Test: Backend rejects video/audio uploads and large binary payloads with 0 video bytes relayed', async () => {
   const db = openMetadataDatabase(':memory:');
-  const app = createVeloApp(db);
+  const app = createOrynApp(db);
   const req = makeClient(app);
 
   const mp4Attempt = await req('POST', '/v1/recordings', {
-    token: 'velo_own_ownerAlphaSecretToken123',
+    token: 'oryn_own_ownerAlphaSecretToken123',
     headers: { 'Content-Type': 'video/mp4' },
     rawBody: Buffer.alloc(1024, 0x11),
   });
@@ -50,14 +50,14 @@ test('Critical Cost & Security Test: Backend rejects video/audio uploads and lar
   assert.equal(mp4Attempt.data.error, 'MEDIA_PAYLOAD_FORBIDDEN');
 
   const multipartAttempt = await req('POST', '/v1/recordings', {
-    token: 'velo_own_ownerAlphaSecretToken123',
+    token: 'oryn_own_ownerAlphaSecretToken123',
     headers: { 'Content-Type': 'multipart/form-data; boundary=xyz' },
     rawBody: Buffer.from('--xyz--'),
   });
   assert.equal(multipartAttempt.status, 415);
 
   const oversizedAttempt = await req('POST', '/v1/recordings', {
-    token: 'velo_own_ownerAlphaSecretToken123',
+    token: 'oryn_own_ownerAlphaSecretToken123',
     headers: { 'Content-Type': 'application/json' },
     rawBody: Buffer.alloc(70 * 1024, 0x41),
   });
@@ -71,11 +71,11 @@ test('Critical Cost & Security Test: Backend rejects video/audio uploads and lar
 
 test('Recording lifecycle, idempotency, SSRF/credential leak rejection, IDOR authorization, and stable versioned share links', async () => {
   const db = openMetadataDatabase(':memory:');
-  const app = createVeloApp(db);
+  const app = createOrynApp(db);
   const req = makeClient(app);
 
-  const ownerA = 'velo_own_ownerAlphaSecretToken123';
-  const ownerB = 'velo_own_ownerBravoSecretToken456';
+  const ownerA = 'oryn_own_ownerAlphaSecretToken123';
+  const ownerB = 'oryn_own_ownerBravoSecretToken456';
 
   // Reject playback URLs containing leaked OAuth access_token
   const leakedTokenAttempt = await req('POST', '/v1/recordings', {
@@ -188,9 +188,9 @@ test('Recording lifecycle, idempotency, SSRF/credential leak rejection, IDOR aut
 
 test('Interactive Collaboration: Capability-gated spatial comments, manual vs synced timestamps, polls, and tasks', async () => {
   const db = openMetadataDatabase(':memory:');
-  const app = createVeloApp(db);
+  const app = createOrynApp(db);
   const req = makeClient(app);
-  const owner = 'velo_own_collabOwnerToken999';
+  const owner = 'oryn_own_collabOwnerToken999';
 
   // 1. Google Drive Embed recording MUST reject spatial annotations honestly
   const driveRec = await req('POST', '/v1/recordings', {
@@ -295,15 +295,15 @@ test('Interactive Collaboration: Capability-gated spatial comments, manual vs sy
   });
   assert.equal(completeRes.data.status, 'completed');
 
-  // Verify Branded Web Viewer Shell (/v/:id and /velo/:id) & CSP headers
+  // Verify Branded Web Viewer Shell (/v/:id and /oryn/:id) & CSP headers
   const viewerHtml = await req('GET', `/v/${directShare.data.publicId}`);
   assert.equal(viewerHtml.status, 200);
   assert.ok(viewerHtml.headers['Content-Security-Policy'].includes('https://drive.google.com'));
-  assert.ok(viewerHtml.data.includes('0 Video Bytes via Velo'));
+  assert.ok(viewerHtml.data.includes('0 Video Bytes via Oryn'));
 
-  const brandedVeloHtml = await req('GET', `/velo/${directShare.data.publicId}`);
-  assert.equal(brandedVeloHtml.status, 200);
-  assert.ok(brandedVeloHtml.data.includes('Velo'));
+  const brandedOrynHtml = await req('GET', `/oryn/${directShare.data.publicId}`);
+  assert.equal(brandedOrynHtml.status, 200);
+  assert.ok(brandedOrynHtml.data.includes('Oryn'));
 });
 
 test('Web Player & Spatial Coordinate modules preserve accuracy across aspect ratios', () => {

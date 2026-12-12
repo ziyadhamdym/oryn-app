@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "velo-sharing",
+  "name": "oryn-sharing",
   "main": "src/worker.mjs",
   "compatibility_date": "2026-11-27",
   "compatibility_flags": ["nodejs_compat"],
@@ -18,7 +18,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "velo-metadata",
+      "database_name": "oryn-metadata",
       "database_id": "8b4bb714-8a4d-4d48-9df8-49adc44482c1",
       "migrations_dir": "migrations"
     }

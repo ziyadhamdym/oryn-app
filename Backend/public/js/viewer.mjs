@@ -7,24 +7,24 @@ import {
 } from './spatial.mjs';
 
 const VIEWER_STATE_COPY = {
-  loading: ['Loading Velo recording…', 'Preparing your shared video view.'],
+  loading: ['Loading Oryn recording…', 'Preparing your shared video view.'],
   processing: ['Preparing HD Stream…', 'Your recording was uploaded to cloud storage and is finishing initial stream processing. Reload in a few seconds.'],
   access_required: ['Permission Required', 'This recording has restricted access. Sign in with an authorized account to watch.'],
   private_recording: ['Private Recording', 'Only the recording owner currently has access to this video.'],
-  sharing_revoked: ['Link Disabled', 'The owner has turned off or rotated this Velo link.'],
+  sharing_revoked: ['Link Disabled', 'The owner has turned off or rotated this Oryn link.'],
   recording_deleted: ['Recording Removed', 'This recording was deleted by its owner.'],
-  invalid_link: ['Invalid Velo Link', 'Check that you opened the complete Velo sharing URL.'],
+  invalid_link: ['Invalid Oryn Link', 'Check that you opened the complete Oryn sharing URL.'],
   provider_unavailable: ['Cloud Stream Temporarily Unavailable', 'Cloud storage could not be reached from your network right now.'],
   quota_exceeded: ['Stream Bandwidth Limit Reached', 'Cloud playback bandwidth for this file is temporarily throttled. Try again shortly.'],
   browser_incompatible: ['Playback Unsupported in Browser', 'Your current browser could not initialize the video decoder.'],
-  network_failure: ['Connection Error', 'Could not reach the Velo sharing service. Check your connection and refresh.'],
+  network_failure: ['Connection Error', 'Could not reach the Oryn sharing service. Check your connection and refresh.'],
 };
 
 const sessionKey = (() => {
-  const existing = localStorage.getItem('velo_viewer_session');
+  const existing = localStorage.getItem('oryn_viewer_session');
   if (existing) return existing;
-  const generated = `vws_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
-  localStorage.setItem('velo_viewer_session', generated);
+  const generated = `ows_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+  localStorage.setItem('oryn_viewer_session', generated);
   return generated;
 })();
 
@@ -64,7 +64,7 @@ function showViewerState(stateKey) {
 
 function extractPublicId() {
   const parts = window.location.pathname.split('/').filter(Boolean);
-  if ((parts[0] === 'v' || parts[0] === 'velo') && parts[1]) return parts[1];
+  if ((parts[0] === 'v' || parts[0] === 'oryn') && parts[1]) return parts[1];
   return new URLSearchParams(window.location.search).get('id');
 }
 
@@ -78,9 +78,9 @@ function formatProviderBadge(providerType) {
 }
 
 function initialsForName(name) {
-  const parts = String(name || 'V').trim().split(/\s+/).filter(Boolean);
+  const parts = String(name || 'O').trim().split(/\s+/).filter(Boolean);
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-  return (parts[0] || 'V').slice(0, 2).toUpperCase();
+  return (parts[0] || 'O').slice(0, 2).toUpperCase();
 }
 
 async function apiFetch(path, options = {}) {
@@ -122,7 +122,7 @@ async function bootstrapViewer() {
   stateScreen.classList.add('hidden');
   viewerMain.classList.remove('hidden');
 
-  document.title = `${shareData.title} — Velo`;
+  document.title = `${shareData.title} — Oryn`;
   document.getElementById('videoTitle').textContent = shareData.title;
   if (headerTitleCrumb) headerTitleCrumb.textContent = shareData.title;
 
@@ -135,7 +135,7 @@ async function bootstrapViewer() {
   document.getElementById('versionBadge').textContent = shareData.version > 1 ? `v${shareData.version}` : '';
   document.getElementById('privacyNotice').textContent =
     shareData.visibility === 'anyone_with_link'
-      ? 'Shared via Velo Link'
+      ? 'Shared via Oryn Link'
       : `Access: ${shareData.visibility}`;
 
   if (shareData.playbackDescriptor?.isProcessingOnProvider) {
@@ -526,7 +526,9 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
 
 copyPageLinkBtn?.addEventListener('click', async () => {
   try {
-    await navigator.clipboard?.writeText(window.location.href);
+    const url = new URL(window.location.href);
+    if (url.hash.startsWith('#ai=')) url.hash = '';
+    await navigator.clipboard?.writeText(url.href);
     const prev = copyPageLinkBtn.textContent;
     copyPageLinkBtn.textContent = '✓ Link Copied!';
     setTimeout(() => { copyPageLinkBtn.textContent = prev; }, 2000);

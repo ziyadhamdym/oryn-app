@@ -2,7 +2,7 @@
 
 ## Anti-Video-Relay & Payload Limits
 - Any request with `Content-Type` matching `video/*`, `audio/*`, `multipart/form-data`, or `application/octet-stream` immediately returns `415 Unsupported Media Type` (`MEDIA_PAYLOAD_FORBIDDEN`).
-- Request bodies larger than `64 KiB` (`65,536` bytes) return `413 Payload Too Large` (`PAYLOAD_TOO_LARGE`).
+- Metadata request bodies larger than `64 KiB` (`65,536` bytes) return `413 Payload Too Large` (`PAYLOAD_TOO_LARGE`). The Worker accepts up to `1 MiB` of opt-in AI context JSON and up to `16 KiB` per MCP request.
 
 ---
 
@@ -19,6 +19,9 @@
 | `POST` | `/v1/recordings/:id/share` | Owner Bearer | Create, update visibility (`private`, `anyone_with_link`, `restricted`), or rotate `publicId` |
 | `GET` | `/v1/shares/:publicId` | Public / Viewer | Resolve branded viewer metadata, `viewerState`, and `playbackDescriptor` |
 | `DELETE` | `/v1/shares/:publicId` | Owner Bearer | Disable / revoke branded sharing link |
+| `PUT` | `/v1/shares/:publicId/ai-context` | Owner Bearer | Publish screenshots and transcript for the current version of an active anyone-with-link share and receive a new AI link |
+| `DELETE` | `/v1/shares/:publicId/ai-context` | Owner Bearer | Remove published AI context without affecting video playback |
+| `POST` | `/mcp` | AI link per tool call | Streamable HTTP MCP tools for timestamped transcripts and screenshots |
 | `GET` | `/v1/shares/:publicId/comments` | Viewer | List comments, replies, timestamps, and version-tagged spatial pins |
 | `POST` | `/v1/shares/:publicId/comments` | Viewer | Create comment (rejects `spatialCoordinates` if player lacks support) |
 | `PATCH` | `/v1/comments/:id` | Author / Owner | Edit comment text or toggle `open` / `resolved` |
@@ -41,3 +44,4 @@
 - `questions`, `question_options`, `responses`: Interactive Q&A, single/multi-choice polls, yes/no, and approval decisions
 - `tasks`: Action items with `status`, `priority`, `assignee`, `due_date`, `timestamp_ms`, `spatial_json`, and `external_tracker` (`linear`, `github_issues`, `notion`, `jira`, `slack`)
 - `idempotency_keys`: Deduplicates retried create requests safely
+- `share_ai_contexts` (D1): A hash of the AI link token, recording version, transcript, and sampled JPEG screenshots, keyed to the share. Tool calls check the current share status, expiry, visibility, and version before returning context.

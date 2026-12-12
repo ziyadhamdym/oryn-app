@@ -6,12 +6,12 @@
  * 1. Approach A: Google Drive Embedded `/file/d/:id/preview` capabilities & CSP compatibility
  * 2. Approach B: Google Drive >100MB `webContentLink` HTML virus-scan interstitial failure & unauthenticated `alt=media` 403
  * 3. Direct CORS Media Stream (`206 Partial Content` RFC 9110 Range slicing, seeking, Content-Range, CORS headers)
- * 4. Real Velo `/v1` Backend Router proving `415 MEDIA_PAYLOAD_FORBIDDEN` and `0` video bytes relayed
+ * 4. Real Oryn `/v1` Backend Router proving `415 MEDIA_PAYLOAD_FORBIDDEN` and `0` video bytes relayed
  */
 
 import crypto from 'node:crypto';
 import { openMetadataDatabase } from '../Backend/src/db.mjs';
-import { createVeloApp } from '../Backend/src/app.mjs';
+import { createOrynApp } from '../Backend/src/app.mjs';
 
 function createSyntheticMp4Buffer(sizeBytes = 131072) {
   const buf = Buffer.alloc(sizeBytes, 0);
@@ -87,8 +87,8 @@ async function runProbe() {
   const storage = simulateStorageOrigin(mp4Buffer);
 
   const db = openMetadataDatabase(':memory:');
-  const app = createVeloApp(db);
-  const ownerHeader = { Authorization: 'Bearer velo_own_phase0VerificationOwnerToken' };
+  const app = createOrynApp(db);
+  const ownerHeader = { Authorization: 'Bearer oryn_own_phase0VerificationOwnerToken' };
 
   const recCreate = await app.handleRequest({
     method: 'POST',

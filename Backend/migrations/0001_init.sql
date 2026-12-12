@@ -1,4 +1,4 @@
--- Velo Metadata & Collaboration Schema for Cloudflare D1 (SQLite)
+-- Oryn Metadata & Collaboration Schema for Cloudflare D1 (SQLite)
 -- Strictly stores lightweight metadata, comments, spatial anchors, questions, polls, and tasks.
 -- Never stores video or audio blobs.
 

@@ -1,38 +1,46 @@
 // swift-tools-version: 6.0
 import PackageDescription
+import Foundation
+
+let rustLibraryDirectory = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent()
+    .appendingPathComponent(".build/oryn-rust", isDirectory: true)
+    .path
 
 let package = Package(
-    name: "Velo",
+    name: "Oryn",
     defaultLocalization: "en",
     platforms: [
         .macOS("26.0")
     ],
     products: [
-        .library(name: "VeloDomain", targets: ["VeloDomain"]),
-        .library(name: "VeloPersistence", targets: ["VeloPersistence"]),
-        .library(name: "VeloPlatform", targets: ["VeloPlatform"]),
-        .library(name: "VeloAppUI", targets: ["VeloAppUI"]),
-        .executable(name: "VeloApp", targets: ["VeloApp"]),
-        .executable(name: "VeloLiveVerify", targets: ["VeloLiveVerify"])
+        .library(name: "OrynDomain", targets: ["OrynDomain"]),
+        .library(name: "OrynPersistence", targets: ["OrynPersistence"]),
+        .library(name: "OrynPlatform", targets: ["OrynPlatform"]),
+        .library(name: "OrynAppUI", targets: ["OrynAppUI"]),
+        .executable(name: "OrynApp", targets: ["OrynApp"]),
+        .executable(name: "OrynLiveVerify", targets: ["OrynLiveVerify"])
     ],
     targets: [
+        .systemLibrary(name: "COrynRecordingCore", path: "Core/include"),
         .target(
-            name: "VeloDomain",
-            path: "Sources/VeloDomain"
+            name: "OrynDomain",
+            path: "Sources/OrynDomain"
         ),
         .target(
-            name: "VeloPersistence",
-            dependencies: ["VeloDomain"],
-            path: "Sources/VeloPersistence",
+            name: "OrynPersistence",
+            dependencies: ["OrynDomain"],
+            path: "Sources/OrynPersistence",
             linkerSettings: [
                 .linkedLibrary("sqlite3")
             ]
         ),
         .target(
-            name: "VeloPlatform",
-            dependencies: ["VeloDomain", "VeloPersistence"],
-            path: "Sources/VeloPlatform",
+            name: "OrynPlatform",
+            dependencies: ["OrynDomain", "OrynPersistence", "COrynRecordingCore"],
+            path: "Sources/OrynPlatform",
             linkerSettings: [
+                .unsafeFlags(["-L", rustLibraryDirectory]),
                 .linkedFramework("ScreenCaptureKit"),
                 .linkedFramework("AVFoundation"),
                 .linkedFramework("CoreMedia"),
@@ -40,6 +48,7 @@ let package = Package(
                 .linkedFramework("VideoToolbox"),
                 .linkedFramework("CoreImage"),
                 .linkedFramework("Metal"),
+                .linkedFramework("CryptoKit"),
                 .linkedFramework("Security"),
                 .linkedFramework("Speech"),
                 .linkedFramework("FoundationModels"),
@@ -50,29 +59,29 @@ let package = Package(
             ]
         ),
         .target(
-            name: "VeloAppUI",
-            dependencies: ["VeloDomain", "VeloPersistence", "VeloPlatform"],
-            path: "Sources/VeloAppUI"
+            name: "OrynAppUI",
+            dependencies: ["OrynDomain", "OrynPersistence", "OrynPlatform"],
+            path: "Sources/OrynAppUI"
         ),
         .executableTarget(
-            name: "VeloApp",
-            dependencies: ["VeloDomain", "VeloPersistence", "VeloPlatform", "VeloAppUI"],
+            name: "OrynApp",
+            dependencies: ["OrynDomain", "OrynPersistence", "OrynPlatform", "OrynAppUI"],
             path: "App/Sources"
         ),
         .executableTarget(
-            name: "VeloLiveVerify",
-            dependencies: ["VeloDomain", "VeloPlatform"],
+            name: "OrynLiveVerify",
+            dependencies: ["OrynDomain", "OrynPlatform"],
             path: "Scripts/LiveDriveVerify"
         ),
         .testTarget(
-            name: "VeloDomainTests",
-            dependencies: ["VeloDomain"],
-            path: "Tests/VeloDomainTests"
+            name: "OrynDomainTests",
+            dependencies: ["OrynDomain"],
+            path: "Tests/OrynDomainTests"
         ),
         .testTarget(
-            name: "VeloIntegrationTests",
-            dependencies: ["VeloDomain", "VeloPersistence", "VeloPlatform"],
-            path: "Tests/VeloIntegrationTests"
+            name: "OrynIntegrationTests",
+            dependencies: ["OrynDomain", "OrynPersistence", "OrynPlatform"],
+            path: "Tests/OrynIntegrationTests"
         )
     ]
 )

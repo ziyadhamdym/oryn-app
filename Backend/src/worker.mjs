@@ -7,6 +7,7 @@ import {
   validatePlaybackUrl,
   validateSpatialCoordinates,
 } from './validation.mjs';
+import { AI_CONTEXT_PATH, handleAIContext, handleMCP } from './ai-context.mjs';
 
 const MAX_JSON_BODY_BYTES = 64 * 1024; // 64 KiB strict metadata-only cap
 
@@ -57,12 +58,12 @@ async function handleWorkerRequest(request, env) {
   ) {
     return jsonResponse(415, {
       error: 'MEDIA_PAYLOAD_FORBIDDEN',
-      message: 'Velo infrastructure never accepts, stores, or relays video or audio bytes. Upload directly to your connected storage provider.',
+      message: 'Oryn infrastructure never accepts, stores, or relays video or audio bytes. Upload directly to your connected storage provider.',
     });
   }
 
   // 2. Serve Static Viewer Shell & Assets for non-/v1/ GET/HEAD requests
-  if ((method === 'GET' || method === 'HEAD') && !pathname.startsWith('/v1/')) {
+  if ((method === 'GET' || method === 'HEAD') && !pathname.startsWith('/v1/') && pathname !== '/mcp') {
     return serveStaticAsset(request, parsedUrl, env);
   }
 
@@ -75,14 +76,27 @@ async function handleWorkerRequest(request, env) {
     });
   }
 
-  // 4. Health endpoint
-  if (method === 'GET' && pathname === '/v1/health') {
+  const db = env.DB;
+  if (pathname === '/mcp') return handleMCP(request, db);
+
+  const aiContextMatch = AI_CONTEXT_PATH.exec(pathname);
+  if (aiContextMatch) {
+    const owner = await getOrCreateAuthenticatedUser(db, request.headers);
+    return handleAIContext(request, db, aiContextMatch[1], owner);
+  }
+
+  // 4. Health & Public App Release Manifest endpoints
+  if ((method === 'GET' || method === 'HEAD') && pathname === '/v1/health') {
     return jsonResponse(200, {
       status: 'ok',
       runtime: 'cloudflare-workers-d1',
       videoStorageEnabled: false,
       mediaProxyEnabled: false,
     });
+  }
+
+  if ((method === 'GET' || method === 'HEAD') && pathname === '/v1/releases/latest') {
+    return serveReleaseManifest(request, env);
   }
 
   // 5. Read & enforce 64 KiB JSON body cap
@@ -111,7 +125,6 @@ async function handleWorkerRequest(request, env) {
     }
   }
 
-  const db = env.DB;
   const currentUser = await getOrCreateAuthenticatedUser(db, request.headers);
 
   // POST /v1/recordings
@@ -699,9 +712,9 @@ async function getOrCreateAuthenticatedUser(db, headers) {
   const now = new Date().toISOString();
   const newUser = {
     id: crypto.randomUUID(),
-    auth_subject: `velo:${tokenHash.slice(0, 16)}`,
+    auth_subject: `oryn:${tokenHash.slice(0, 16)}`,
     token_hash: tokenHash,
-    display_name: sanitizePlainText(headers.get('x-velo-display-name') || 'Recording Owner', 80) || 'Recording Owner',
+    display_name: sanitizePlainText(headers.get('x-oryn-display-name') || 'Recording Owner', 80) || 'Recording Owner',
     account_status: 'active',
     created_at: now,
   };
@@ -761,23 +774,79 @@ async function resolveShareContext(db, publicId, viewerUser) {
   return { allowed: true, isOwner, share };
 }
 
+async function fetchAssetFollowRedirect(env, targetUrl, request) {
+  let assetRes = await env.ASSETS.fetch(new Request(targetUrl.toString(), request));
+  if ([301, 302, 307, 308].includes(assetRes.status)) {
+    const loc = assetRes.headers.get('location');
+    if (loc) {
+      const nextUrl = new URL(loc, targetUrl);
+      assetRes = await env.ASSETS.fetch(new Request(nextUrl.toString(), request));
+    }
+  }
+  return assetRes;
+}
+
+async function serveReleaseManifest(request, env) {
+  if (!env.ASSETS) {
+    return jsonResponse(404, { error: 'RELEASE_NOT_PUBLISHED', message: 'No app release published yet.' });
+  }
+  const targetUrl = new URL('/releases/latest.json', request.url);
+  const assetRes = await fetchAssetFollowRedirect(env, targetUrl, request);
+  if (assetRes.status === 404) {
+    return jsonResponse(404, { error: 'RELEASE_NOT_PUBLISHED', message: 'No app release published yet.' });
+  }
+  const headers = new Headers(assetRes.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+    headers.set(k, v);
+  }
+  headers.set('Content-Type', 'application/json; charset=utf-8');
+  headers.set('Cache-Control', 'no-store');
+  return new Response(assetRes.body, {
+    status: assetRes.status,
+    headers,
+  });
+}
+
 async function serveStaticAsset(request, parsedUrl, env) {
   if (!env.ASSETS) {
     return jsonResponse(500, { error: 'ASSETS_UNCONFIGURED', message: 'Static assets binding is missing.' });
   }
   const pathname = parsedUrl.pathname;
-  const isViewerRoute = pathname === '/' || pathname.startsWith('/v/') || pathname.startsWith('/velo/');
+  const isViewerRoute = pathname === '/' || pathname.startsWith('/v/') || pathname.startsWith('/oryn/');
+  const isDownloadLanding = pathname === '/download' || pathname === '/download/' || pathname === '/get';
+  const isDirectMacInstaller = pathname === '/download/mac' || pathname === '/download/latest';
+  const isAppcast = pathname === '/appcast.xml';
+
   const targetUrl = new URL(request.url);
   if (isViewerRoute) {
     targetUrl.pathname = '/';
+  } else if (isDownloadLanding) {
+    targetUrl.pathname = '/download.html';
+  } else if (isDirectMacInstaller) {
+    targetUrl.pathname = '/releases/Oryn.dmg';
+  } else if (isAppcast) {
+    targetUrl.pathname = '/releases/appcast.xml';
   }
-  const assetRes = await env.ASSETS.fetch(new Request(targetUrl.toString(), request));
+
+  const assetRes = await fetchAssetFollowRedirect(env, targetUrl, request);
   if (assetRes.status === 404) {
     return jsonResponse(404, { error: 'NOT_FOUND' });
   }
   const headers = new Headers(assetRes.headers);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
     headers.set(k, v);
+  }
+  if (isDirectMacInstaller || pathname.endsWith('.dmg')) {
+    headers.set('Content-Type', 'application/x-apple-diskimage');
+    headers.set('Content-Disposition', 'attachment; filename="Oryn.dmg"');
+    headers.set('Cache-Control', 'no-cache');
+  } else if (pathname.endsWith('.zip')) {
+    headers.set('Content-Type', 'application/zip');
+    headers.set('Content-Disposition', 'attachment; filename="Oryn.zip"');
+    headers.set('Cache-Control', 'no-cache');
+  } else if (isAppcast) {
+    headers.set('Content-Type', 'application/xml; charset=utf-8');
+    headers.set('Cache-Control', 'no-store');
   }
   return new Response(assetRes.body, {
     status: assetRes.status,

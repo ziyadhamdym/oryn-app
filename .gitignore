@@ -1,4 +1,5 @@
 .build/
+Core/target/
 DerivedData/
 *.xcuserdata
 xcuserdata/
@@ -10,3 +11,7 @@ Backend/.cloudflare/
 .env
 .env.*
 /App/GoogleOAuth.local.xcconfig
+/App/ReleaseSigning.local.json
+/Backend/public/releases/*.dmg
+/Backend/public/releases/*.zip
+/dist/

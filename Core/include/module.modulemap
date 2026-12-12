@@ -1,0 +1,5 @@
+module COrynRecordingCore {
+    header "oryn_recording_core.h"
+    link "oryn_recording_core"
+    export *
+}
